@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import { Cormorant_Garamond, Plus_Jakarta_Sans } from "next/font/google";
 import Footer from "@/src/components/layout/Footer";
 import Navbar from "@/src/components/layout/Navbar";
+import DrawerCarrito from "@/src/components/carrito/DrawerCarrito";
 import WhatsAppFloatingButton from "@/src/components/common/WhatsAppFloatingButton";
 import JsonLd from "@/src/components/seo/JsonLd";
 import { baseUrl } from "@/src/config/site";
+import { CarritoProvider } from "@/src/context/CarritoContext";
 import {
   crearGrafo,
   crearOrganizationSchema,
@@ -92,10 +94,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${plusJakartaSans.variable} ${cormorantGaramond.variable} antialiased`}
     >
       <body className="min-h-dvh flex flex-col bg-[#fffff4] font-sans text-[#141416] selection:bg-[#a6caeb]/40 selection:text-[#141416]">
-        <Navbar />
-        {children}
-        <Footer />
-        <WhatsAppFloatingButton />
+        <CarritoProvider>
+          <Navbar />
+          {children}
+          <Footer />
+          <WhatsAppFloatingButton />
+          <DrawerCarrito />
+        </CarritoProvider>
         <JsonLd datos={datosEstructurales} />
       </body>
     </html>

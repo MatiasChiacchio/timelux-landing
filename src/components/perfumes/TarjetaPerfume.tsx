@@ -1,11 +1,14 @@
-// Tarjeta limpia de fragancia con estética Warm Ivory / Light Luxury.
-// Presentacional reutilizable: la descripción y todas las notas viven en la Vista Rápida.
+'use client';
 
-import { MessageCircle, Sparkles } from "lucide-react";
+// Tarjeta limpia de fragancia con estética Warm Ivory / Light Luxury.
+// Client Component: gestiona la adición y ajuste de cantidad en el carrito de consulta.
+
+import { Minus, Plus, ShoppingBag, Sparkles } from "lucide-react";
 import ImagenPerfume from "@/src/components/ui/ImagenPerfume";
+import { useCarrito } from "@/src/context/CarritoContext";
+import { CANTIDAD_MAXIMA_POR_ITEM } from "@/src/lib/carrito";
 import {
   anclaPerfume,
-  enlaceWhatsAppPerfume,
   etiquetaGenero,
   etiquetaTipo,
   formatearPrecio,
@@ -20,13 +23,23 @@ interface PropiedadesTarjetaPerfume {
   alAbrirDetalle?: (perfume: Perfume) => void;
 }
 
-// Tarjeta sobria: foto, marca, nombre serif, precio/ml y CTA WhatsApp.
+// Tarjeta sobria: foto, marca, nombre serif, precio/ml y CTA de carrito.
 export default function TarjetaPerfume({
   perfume,
   sizes,
   prioridad = false,
   alAbrirDetalle,
 }: PropiedadesTarjetaPerfume): React.JSX.Element {
+  const {
+    agregarPerfume,
+    actualizarCantidad,
+    obtenerCantidad,
+    abrirCarrito,
+  } = useCarrito();
+
+  const cantidadEnCarrito: number = obtenerCantidad(perfume.id);
+  const alcanzoMaximo: boolean =
+    cantidadEnCarrito >= CANTIDAD_MAXIMA_POR_ITEM;
   const bloqueImagen = (
     <div className="relative">
       <ImagenPerfume
@@ -102,17 +115,73 @@ export default function TarjetaPerfume({
         </div>
       </div>
 
-      {/* Consulta directa por WhatsApp */}
-      <a
-        href={enlaceWhatsAppPerfume(perfume)}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={`Consultar ${perfume.nombre} de ${perfume.marca} por WhatsApp`}
-        className="mt-3.5 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-[#c40a0a] px-4 py-2.5 text-xs font-semibold text-[#fffff4] transition-colors duration-200 hover:bg-[#a30808] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1e3a5f] focus-visible:ring-offset-2 focus-visible:ring-offset-white active:scale-95 sm:text-sm"
-      >
-        <MessageCircle size={15} aria-hidden="true" className="shrink-0" />
-        Consultar
-      </a>
+      {/* Acción principal: agregar al carrito o ajustar cantidad */}
+      {cantidadEnCarrito === 0 ? (
+        <button
+          type="button"
+          onClick={(): void => agregarPerfume(perfume)}
+          aria-label={`Agregar ${perfume.nombre} de ${perfume.marca} al carrito`}
+          className="mt-3.5 flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#c40a0a] px-4 py-2.5 text-xs font-semibold text-[#fffff4] transition-colors duration-200 hover:bg-[#a30808] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1e3a5f] focus-visible:ring-offset-2 focus-visible:ring-offset-white active:scale-95 sm:text-sm"
+        >
+          <ShoppingBag size={15} aria-hidden="true" className="shrink-0" />
+          Agregar al carrito
+        </button>
+      ) : (
+        <div className="mt-3.5 space-y-1.5">
+          <div
+            role="group"
+            aria-label={`Cantidad de ${perfume.nombre} en el carrito`}
+            className="flex min-h-[44px] w-full items-center justify-between rounded-full border border-[#c40a0a]/45 bg-[#fffff4] shadow-sm"
+          >
+            <button
+              type="button"
+              onClick={(): void =>
+                actualizarCantidad(perfume.id, cantidadEnCarrito - 1)
+              }
+              aria-label={
+                cantidadEnCarrito === 1
+                  ? `Quitar ${perfume.nombre} del carrito`
+                  : `Disminuir cantidad de ${perfume.nombre}`
+              }
+              className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-l-full text-[#141416] transition-colors duration-200 hover:bg-[#c40a0a]/10 hover:text-[#c40a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1e3a5f]"
+            >
+              <Minus size={15} aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              onClick={abrirCarrito}
+              aria-label={`Ver carrito (${cantidadEnCarrito} ${
+                cantidadEnCarrito === 1 ? "unidad" : "unidades"
+              } de ${perfume.nombre})`}
+              className="min-w-0 flex-1 cursor-pointer truncate px-1 text-center text-xs font-semibold text-[#141416] transition-colors hover:text-[#c40a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1e3a5f] sm:text-sm"
+            >
+              <span className="tabular-nums">{cantidadEnCarrito}</span>{" "}
+              <span className="hidden sm:inline">en carrito</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={alcanzoMaximo}
+              onClick={(): void =>
+                actualizarCantidad(perfume.id, cantidadEnCarrito + 1)
+              }
+              aria-label={`Aumentar cantidad de ${perfume.nombre}`}
+              className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-r-full text-[#141416] transition-colors duration-200 hover:bg-[#c40a0a]/10 hover:text-[#c40a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1e3a5f] disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <Plus size={15} aria-hidden="true" />
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={abrirCarrito}
+            className="block w-full cursor-pointer rounded-md py-1 text-center text-xs font-semibold text-[#1e3a5f] transition-colors hover:text-[#c40a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1e3a5f]"
+          >
+            Ver selección en carrito
+          </button>
+        </div>
+      )}
     </article>
   );
 }

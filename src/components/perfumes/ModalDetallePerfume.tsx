@@ -8,12 +8,17 @@ import {
   BadgeCheck,
   Droplets,
   MessageCircle,
+  Minus,
+  Plus,
+  ShoppingBag,
   Sparkles,
   Truck,
   X,
 } from "lucide-react";
 import ImagenPerfume from "@/src/components/ui/ImagenPerfume";
 import { getWhatsAppLink } from "@/src/config/site";
+import { useCarrito } from "@/src/context/CarritoContext";
+import { CANTIDAD_MAXIMA_POR_ITEM } from "@/src/lib/carrito";
 import {
   enlaceWhatsAppPerfume,
   etiquetaGenero,
@@ -40,6 +45,13 @@ export default function ModalDetallePerfume({
   alCerrar,
 }: PropiedadesModalDetallePerfume): React.JSX.Element | null {
   const botonCerrarRef = useRef<HTMLButtonElement>(null);
+  const {
+    agregarPerfume,
+    actualizarCantidad,
+    obtenerCantidad,
+    totalUnidades,
+    abrirCarrito,
+  } = useCarrito();
 
   // Gestiona cierre con Escape, bloqueo de scroll y restauración de foco.
   useEffect(() => {
@@ -95,6 +107,15 @@ export default function ModalDetallePerfume({
   const enlaceSimilares: string = getWhatsAppLink(
     `¡Hola Timelux! Estuve viendo ${perfume.nombre} de ${perfume.marca} y quiero asesoramiento sobre esta fragancia u otras con notas similares.`,
   );
+
+  const cantidadEnCarrito: number = obtenerCantidad(perfume.id);
+  const alcanzoMaximo: boolean =
+    cantidadEnCarrito >= CANTIDAD_MAXIMA_POR_ITEM;
+
+  function manejarVerCarrito(): void {
+    alCerrar();
+    abrirCarrito();
+  }
 
   return (
     <div
@@ -258,22 +279,85 @@ export default function ModalDetallePerfume({
               ) : null}
             </div>
 
-            {/* Acciones de conversión por WhatsApp */}
+            {/* Acciones de conversión: carrito grupal y consulta individual */}
             <div className="mt-6 flex flex-col gap-2.5">
+              {cantidadEnCarrito === 0 ? (
+                <button
+                  type="button"
+                  onClick={(): void => agregarPerfume(perfume)}
+                  className="inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#c40a0a] px-6 py-3 text-sm font-semibold text-[#fffff4] shadow-md transition-all duration-300 hover:bg-[#a30808] hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1e3a5f] focus-visible:ring-offset-2 focus-visible:ring-offset-[#fffff4] active:scale-95"
+                >
+                  <ShoppingBag size={18} aria-hidden="true" />
+                  Agregar al carrito
+                </button>
+              ) : (
+                <div className="flex flex-col gap-2.5 sm:flex-row">
+                  <div
+                    role="group"
+                    aria-label={`Cantidad de ${perfume.nombre} en el carrito`}
+                    className="inline-flex min-h-[48px] items-center justify-between rounded-full border border-[#c40a0a]/45 bg-white px-1 shadow-sm sm:w-40 sm:shrink-0"
+                  >
+                    <button
+                      type="button"
+                      onClick={(): void =>
+                        actualizarCantidad(perfume.id, cantidadEnCarrito - 1)
+                      }
+                      aria-label={
+                        cantidadEnCarrito === 1
+                          ? `Quitar ${perfume.nombre} del carrito`
+                          : `Disminuir cantidad de ${perfume.nombre}`
+                      }
+                      className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#141416] transition-colors hover:bg-[#c40a0a]/10 hover:text-[#c40a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1e3a5f]"
+                    >
+                      <Minus size={16} aria-hidden="true" />
+                    </button>
+
+                    <span
+                      aria-live="polite"
+                      className="px-2 text-sm font-bold tabular-nums text-[#141416]"
+                    >
+                      {cantidadEnCarrito}
+                    </span>
+
+                    <button
+                      type="button"
+                      disabled={alcanzoMaximo}
+                      onClick={(): void =>
+                        actualizarCantidad(perfume.id, cantidadEnCarrito + 1)
+                      }
+                      aria-label={`Aumentar cantidad de ${perfume.nombre}`}
+                      className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#141416] transition-colors hover:bg-[#c40a0a]/10 hover:text-[#c40a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1e3a5f] disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <Plus size={16} aria-hidden="true" />
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={manejarVerCarrito}
+                    className="inline-flex min-h-[48px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#c40a0a] px-6 py-3 text-sm font-semibold text-[#fffff4] shadow-md transition-all duration-300 hover:bg-[#a30808] hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1e3a5f] focus-visible:ring-offset-2 focus-visible:ring-offset-[#fffff4] active:scale-95"
+                  >
+                    <ShoppingBag size={18} aria-hidden="true" />
+                    Ver carrito ({totalUnidades})
+                  </button>
+                </div>
+              )}
+
               <a
                 href={enlaceWhatsAppPerfume(perfume)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-[#c40a0a] px-6 py-3 text-sm font-semibold text-[#fffff4] shadow-md transition-all duration-300 hover:bg-[#a30808] hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1e3a5f] focus-visible:ring-offset-2 focus-visible:ring-offset-[#fffff4] active:scale-95"
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[#a6caeb]/60 bg-white/90 px-5 py-2.5 text-xs font-semibold text-[#1e3a5f] transition-colors duration-200 hover:border-[#a6caeb] hover:bg-[#a6caeb]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1e3a5f] focus-visible:ring-offset-2 focus-visible:ring-offset-[#fffff4]"
               >
-                <MessageCircle size={18} aria-hidden="true" />
-                Consultar disponibilidad por WhatsApp
+                <MessageCircle size={15} aria-hidden="true" />
+                Consultar solo este perfume por WhatsApp
               </a>
+
               <a
                 href={enlaceSimilares}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[#a6caeb]/60 bg-white/90 px-5 py-2.5 text-xs font-semibold text-[#1e3a5f] transition-colors duration-200 hover:border-[#a6caeb] hover:bg-[#a6caeb]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1e3a5f] focus-visible:ring-offset-2 focus-visible:ring-offset-[#fffff4]"
+                className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full px-4 py-2 text-xs font-semibold text-[#1e3a5f] transition-colors duration-200 hover:text-[#c40a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1e3a5f] focus-visible:ring-offset-2 focus-visible:ring-offset-[#fffff4]"
               >
                 Pedir asesoría sobre aromas similares
               </a>

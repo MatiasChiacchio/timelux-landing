@@ -50,3 +50,7 @@ service-account*.json
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# configuración local de agentes y skills (no versionar)
+.agents/
+skills-lock.json

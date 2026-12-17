@@ -9,6 +9,12 @@ import { ArrowRight, Search, SearchX, X } from "lucide-react";
 import ModalDetallePerfume from "@/src/components/perfumes/ModalDetallePerfume";
 import TarjetaPerfume from "@/src/components/perfumes/TarjetaPerfume";
 import { SIZES_TARJETA_DESTACADOS } from "@/src/config/catalogo";
+import {
+  buscarPerfumes,
+  crearIndiceBusqueda,
+  type PerfumeIndexado,
+  type ResultadoBusqueda,
+} from "@/src/lib/busqueda";
 import type { CategoriaPerfume, Perfume } from "@/src/types/perfume";
 
 // Propiedades del catálogo: lista inicial, total del catálogo y controles.
@@ -34,14 +40,6 @@ const pestanas: PestanaCategoria[] = [
   { valor: "disenador", etiqueta: "Diseñador" },
 ];
 
-// Normaliza texto eliminando diacríticos para búsquedas sin fricción.
-function normalizarTexto(texto: string): string {
-  return texto
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
-}
-
 // Catálogo destacado con accesos rápidos por colección y Vista Rápida.
 export default function Catalog({
   perfumesIniciales,
@@ -59,54 +57,49 @@ export default function Catalog({
   const totalReferencias: number = totalCatalogo ?? perfumes.length;
   const busquedaDiferida: string = useDeferredValue(busqueda);
 
+  const indiceBusqueda: PerfumeIndexado[] = useMemo(
+    () => crearIndiceBusqueda(perfumes),
+    [perfumes],
+  );
+
   const { visibles: fraganciasFiltradas, totalCoincidencias } = useMemo(() => {
-    const texto: string = normalizarTexto(busquedaDiferida.trim());
+    const hayBusqueda: boolean = busquedaDiferida.trim().length > 0;
 
-    const filtradas: Perfume[] = perfumes.filter((perfume: Perfume) => {
-      const coincideCategoria: boolean =
-        categoria === "todos" ? true : perfume.tipo === categoria;
+    const filtradas: ResultadoBusqueda[] = buscarPerfumes(
+      indiceBusqueda,
+      busquedaDiferida,
+    ).filter(({ perfume }: ResultadoBusqueda) =>
+      categoria === "todos" ? true : perfume.tipo === categoria,
+    );
 
-      if (!coincideCategoria) {
-        return false;
-      }
-
-      if (!texto) {
-        return true;
-      }
-
-      const notasUnidas: string = normalizarTexto(
-        [
-          ...perfume.notas.salida,
-          ...perfume.notas.corazon,
-          ...perfume.notas.fondo,
-        ].join(" "),
-      );
-
-      return (
-        normalizarTexto(perfume.nombre).includes(texto) ||
-        normalizarTexto(perfume.marca).includes(texto) ||
-        normalizarTexto(perfume.descripcionCorta).includes(texto) ||
-        notasUnidas.includes(texto)
-      );
-    });
-
-    if (limite === undefined) {
+    if (limite === undefined && !hayBusqueda) {
       return {
-        visibles: filtradas,
+        visibles: filtradas.map((item: ResultadoBusqueda) => item.perfume),
         totalCoincidencias: filtradas.length,
       };
     }
 
-    const ordenadas: Perfume[] = [...filtradas].sort(
-      (a: Perfume, b: Perfume) =>
-        Number(b.bestseller === true) - Number(a.bestseller === true),
+    const ordenadas: ResultadoBusqueda[] = [...filtradas].sort(
+      (a: ResultadoBusqueda, b: ResultadoBusqueda) => {
+        if (hayBusqueda && b.puntaje !== a.puntaje) {
+          return b.puntaje - a.puntaje;
+        }
+        return (
+          Number(b.perfume.bestseller === true) -
+          Number(a.perfume.bestseller === true)
+        );
+      },
+    );
+
+    const resultado: Perfume[] = ordenadas.map(
+      (item: ResultadoBusqueda) => item.perfume,
     );
 
     return {
-      visibles: ordenadas.slice(0, limite),
+      visibles: limite === undefined ? resultado : resultado.slice(0, limite),
       totalCoincidencias: filtradas.length,
     };
-  }, [perfumes, categoria, busquedaDiferida, limite]);
+  }, [indiceBusqueda, categoria, busquedaDiferida, limite]);
 
   const hayFiltroActivo: boolean =
     categoria !== "todos" || busqueda.trim().length > 0;

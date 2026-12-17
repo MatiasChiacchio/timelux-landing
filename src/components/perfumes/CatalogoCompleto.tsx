@@ -17,6 +17,12 @@ import {
   SIZES_TARJETA_CATALOGO,
   TANDA_CARGA_CATALOGO,
 } from "@/src/config/catalogo";
+import {
+  buscarPerfumes,
+  crearIndiceBusqueda,
+  type PerfumeIndexado,
+  type ResultadoBusqueda,
+} from "@/src/lib/busqueda";
 import { etiquetaGenero, etiquetaTipo } from "@/src/lib/perfumes";
 import type { CategoriaPerfume, GeneroPerfume, Perfume } from "@/src/types/perfume";
 
@@ -54,14 +60,6 @@ const opcionesOrden: OpcionOrden[] = [
   { valor: "precio-desc", etiqueta: "Mayor precio" },
   { valor: "nombre-asc", etiqueta: "Nombre (A–Z)" },
 ];
-
-// Normaliza texto eliminando diacríticos para búsquedas tolerantes a tildes.
-function normalizarTexto(texto: string): string {
-  return texto
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
-}
 
 // Micro-componente envuelto en Suspense para leer parámetros de URL sin
 // impedir el prerenderizado estático e ISR de /perfumes.
@@ -171,11 +169,20 @@ export default function CatalogoCompleto({
     [],
   );
 
-  // Fragancias filtradas por categoría, género, marca y búsqueda (nombre, marca, descripción o notas).
-  const fraganciasFiltradas: Perfume[] = useMemo(() => {
-    const texto: string = normalizarTexto(busquedaDiferida.trim());
+  // Índice preprocesado una sola vez para búsquedas instantáneas letra por letra.
+  const indiceBusqueda: PerfumeIndexado[] = useMemo(
+    () => crearIndiceBusqueda(perfumes),
+    [perfumes],
+  );
 
-    const filtradas: Perfume[] = perfumes.filter((perfume: Perfume) => {
+  // Fragancias filtradas por categoría, género, marca y búsqueda inteligente con relevancia.
+  const fraganciasFiltradas: Perfume[] = useMemo(() => {
+    const hayBusqueda: boolean = busquedaDiferida.trim().length > 0;
+
+    const filtradas: ResultadoBusqueda[] = buscarPerfumes(
+      indiceBusqueda,
+      busquedaDiferida,
+    ).filter(({ perfume }: ResultadoBusqueda) => {
       if (categoria !== "todos" && perfume.tipo !== categoria) {
         return false;
       }
@@ -188,45 +195,44 @@ export default function CatalogoCompleto({
         return false;
       }
 
-      if (!texto) {
-        return true;
-      }
-
-      const notasUnidas: string = normalizarTexto(
-        [
-          ...perfume.notas.salida,
-          ...perfume.notas.corazon,
-          ...perfume.notas.fondo,
-        ].join(" "),
-      );
-
-      return (
-        normalizarTexto(perfume.nombre).includes(texto) ||
-        normalizarTexto(perfume.marca).includes(texto) ||
-        normalizarTexto(perfume.descripcionCorta).includes(texto) ||
-        notasUnidas.includes(texto)
-      );
+      return true;
     });
 
-    const ordenadas: Perfume[] = [...filtradas];
+    const ordenadas: ResultadoBusqueda[] = [...filtradas];
 
     if (orden === "destacados") {
-      ordenadas.sort(
-        (a: Perfume, b: Perfume) =>
-          Number(b.bestseller === true) - Number(a.bestseller === true),
-      );
+      ordenadas.sort((a: ResultadoBusqueda, b: ResultadoBusqueda) => {
+        if (hayBusqueda && b.puntaje !== a.puntaje) {
+          return b.puntaje - a.puntaje;
+        }
+        const diffBestseller: number =
+          Number(b.perfume.bestseller === true) -
+          Number(a.perfume.bestseller === true);
+        if (diffBestseller !== 0) {
+          return diffBestseller;
+        }
+        return hayBusqueda
+          ? a.perfume.nombre.localeCompare(b.perfume.nombre, "es")
+          : 0;
+      });
     } else if (orden === "precio-asc") {
-      ordenadas.sort((a: Perfume, b: Perfume) => a.precio - b.precio);
+      ordenadas.sort(
+        (a: ResultadoBusqueda, b: ResultadoBusqueda) =>
+          a.perfume.precio - b.perfume.precio,
+      );
     } else if (orden === "precio-desc") {
-      ordenadas.sort((a: Perfume, b: Perfume) => b.precio - a.precio);
+      ordenadas.sort(
+        (a: ResultadoBusqueda, b: ResultadoBusqueda) =>
+          b.perfume.precio - a.perfume.precio,
+      );
     } else if (orden === "nombre-asc") {
-      ordenadas.sort((a: Perfume, b: Perfume) =>
-        a.nombre.localeCompare(b.nombre, "es"),
+      ordenadas.sort((a: ResultadoBusqueda, b: ResultadoBusqueda) =>
+        a.perfume.nombre.localeCompare(b.perfume.nombre, "es"),
       );
     }
 
-    return ordenadas;
-  }, [perfumes, busquedaDiferida, categoria, genero, marca, orden]);
+    return ordenadas.map((item: ResultadoBusqueda) => item.perfume);
+  }, [indiceBusqueda, busquedaDiferida, categoria, genero, marca, orden]);
 
   // Porción visible según la carga progresiva.
   const fraganciasVisibles: Perfume[] = fraganciasFiltradas.slice(0, visibles);

@@ -222,7 +222,7 @@ function mapearCsvAPerfumes(contenido: string): Perfume[] {
   return resultado;
 }
 
-// Obtiene el catálogo remoto con revalidación horaria (ISR).
+// Obtiene el catálogo remoto con revalidación cada 1 minuto (ISR).
 // Ante cualquier fallo retorna el catálogo estático de respaldo.
 export async function obtenerPerfumes(): Promise<Perfume[]> {
   const url: string =
@@ -230,7 +230,7 @@ export async function obtenerPerfumes(): Promise<Perfume[]> {
 
   try {
     const respuesta: Response = await fetch(url, {
-      next: { revalidate: 3600 },
+      next: { revalidate: 60 },
     });
 
     if (!respuesta.ok) {

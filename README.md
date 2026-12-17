@@ -50,7 +50,7 @@ Vitrina digital y plataforma de curaduría de **perfumería árabe y fragancias 
 
 ### Catálogo dinámico e interactivo (`/perfumes`)
 
-- **Fuente de datos resiliente:** consulta a Google Sheets publicado como CSV mediante `obtenerPerfumes()` con revalidación incremental horaria (ISR, `revalidate: 3600`), parser RFC 4180 propio y respaldo local automático en `src/data/perfumes.ts`.
+- **Fuente de datos resiliente:** consulta a Google Sheets publicado como CSV mediante `obtenerPerfumes()` con revalidación incremental cada 1 minuto (ISR, `revalidate: 60`), parser RFC 4180 propio y respaldo local automático en `src/data/perfumes.ts`.
 - **Búsqueda y filtros combinados:** búsqueda en tiempo real tolerante a tildes (`useDeferredValue`) por nombre, marca y notas; filtros por origen (`Todos` / `Árabes` / `Diseñador`) y género (`Todos` / `Hombre` / `Mujer` / `Unisex`).
 - **Controles accesibles a medida:** selector de casas perfumistas (`ComboboxMarcas`) y selector de ordenamiento (`SelectorOrden`: destacados primero, menor precio, mayor precio, nombre A–Z) con soporte de teclado, cierre por `Escape` y roles ARIA.
 - **Filtros por URL y carga progresiva:** sincronización opcional de parámetros (`?tipo=`, `?genero=`, `?marca=`, `?orden=`, `?q=`) envuelta en `Suspense` sin perder prerenderizado estático/ISR, y paginación en tandas de 20 (`TANDA_CARGA_CATALOGO`).
@@ -88,7 +88,7 @@ Vitrina digital y plataforma de curaduría de **perfumería árabe y fragancias 
 | Tipografía | `next/font/google` | `Cormorant Garamond` (serif editorial) y `Plus Jakarta Sans` (interfaz y cuerpo) |
 | Iconografía | `lucide-react` | Icono de Instagram como SVG propio (`IconoInstagram`) |
 | Imágenes | `next/image` | AVIF/WebP, `sizes` por grilla y respaldo local `/placeholder-perfume.svg` |
-| Datos | Google Sheets → CSV | Fetch en servidor con ISR (`revalidate: 3600`) y respaldo estático |
+| Datos | Google Sheets → CSV | Fetch en servidor con ISR (`revalidate: 60`) y respaldo estático |
 | Despliegue | Vercel | Build estático + ISR |
 
 ### Paleta institucional (Warm Ivory / Light Luxury)
